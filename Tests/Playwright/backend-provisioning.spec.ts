@@ -66,4 +66,26 @@ test.describe('Backend user provisioning', () => {
         await expectBackendLoggedIn(page, 'New non-admin group');
         expect(findBackendUserByEmail('new-nonadmin-group@example.org')).toMatchObject({ admin: 0, usergroup: '2' });
     });
+
+    test('a groups claim changes neither groups nor admin flag without enableGroupsClaim', async ({ page }) => {
+        deleteBackendUserByEmail('new-admin-group@example.org');
+
+        for (let login = 0; login < 2; login++) {
+            await page.context().clearCookies();
+            await startBackendOAuth2Login(page, 'mock-groups-off');
+            await mockLogin(page, 'new-admin-group');
+            await expectBackendLoggedIn(page, 'New admin group');
+            expect(findBackendUserByEmail('new-admin-group@example.org')).toMatchObject({ admin: 0, usergroup: '1' });
+        }
+    });
+
+    test('requireBackendUsergroup creates no user from a groups claim without enableGroupsClaim', async ({ page }) => {
+        deleteBackendUserByEmail('new-grouped@example.org');
+
+        await startBackendOAuth2Login(page, 'mock-groups-required-off');
+        await mockLogin(page, 'new-grouped');
+
+        await expectBackendLoginFailed(page);
+        expect(findBackendUserByEmail('new-grouped@example.org')).toBeUndefined();
+    });
 });

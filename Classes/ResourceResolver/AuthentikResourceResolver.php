@@ -4,7 +4,7 @@ namespace Xima\XimaOauth2Extended\ResourceResolver;
 
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-class AuthentikResourceResolver extends GenericResourceResolver implements ProfileImageResolverInterface
+class AuthentikResourceResolver extends GenericResourceResolver implements ProfileImageResolverInterface, UserGroupResolverInterface
 {
     public function updateBackendUser(array &$beUser): void
     {
@@ -51,5 +51,28 @@ class AuthentikResourceResolver extends GenericResourceResolver implements Profi
         if (!$feUser['name']) {
             $feUser['name'] = $remoteUser['name'];
         }
+    }
+
+    /**
+     * Group names from the groups claim, only if the provider opts in with `enableGroupsClaim`.
+     */
+    public function resolveUserGroups(): ?array
+    {
+        if (!$this->options->enableGroupsClaim) {
+            return null;
+        }
+
+        $claims = $this->getRemoteUser()->toArray();
+        if (!array_key_exists($this->options->groupsClaim, $claims)) {
+            return null;
+        }
+
+        $groups = $claims[$this->options->groupsClaim];
+        if (!is_array($groups) || !array_is_list($groups) || array_filter($groups, static fn (mixed $group): bool => !is_string($group)) !== []) {
+            $this->logWarning(sprintf('the "%s" claim is not a list of group names, so no groups are mapped', $this->options->groupsClaim));
+            return null;
+        }
+
+        return $groups;
     }
 }

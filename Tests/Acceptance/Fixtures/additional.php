@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Waldhacker\Oauth2Client\Service\Oauth2ProviderManager;
 use Xima\XimaOauth2Extended\ResourceProvider\AuthentikResourceProvider;
+use Xima\XimaOauth2Extended\ResourceResolver\AuthentikResourceResolver;
 use Xima\XimaOauth2Extended\ResourceResolver\GenericResourceResolver;
-use Xima\XimaOauth2Extended\Tests\Acceptance\Fixtures\Classes\GroupsClaimResourceResolver;
 
 defined('TYPO3') or die();
 
@@ -38,6 +38,8 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['oauth2_client']['providers'] = [
     'mock-fe-trusted' => $mockProvider('Mock FE trusted', Oauth2ProviderManager::SCOPE_FRONTEND),
     'mock-create' => $mockProvider('Mock create', Oauth2ProviderManager::SCOPE_BACKEND),
     'mock-groups' => $mockProvider('Mock groups', Oauth2ProviderManager::SCOPE_BACKEND),
+    'mock-groups-off' => $mockProvider('Mock groups off', Oauth2ProviderManager::SCOPE_BACKEND),
+    'mock-groups-required-off' => $mockProvider('Mock groups required off', Oauth2ProviderManager::SCOPE_BACKEND),
     'mock-admin-all' => $mockProvider('Mock admin all', Oauth2ProviderManager::SCOPE_BACKEND),
     'mock-admin-group' => $mockProvider('Mock admin group', Oauth2ProviderManager::SCOPE_BACKEND),
 ];
@@ -63,7 +65,20 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['oauth2_client
         'defaultBackendUsergroup' => '1',
     ],
     'mock-groups' => [
-        'resolverClassName' => GroupsClaimResourceResolver::class,
+        'resolverClassName' => AuthentikResourceResolver::class,
+        'enableGroupsClaim' => true,
+        'createBackendUser' => true,
+        'requireBackendUsergroup' => true,
+    ],
+    // The personas send a groups claim, but these providers don't opt in to it
+    'mock-groups-off' => [
+        'resolverClassName' => AuthentikResourceResolver::class,
+        'createBackendUser' => true,
+        'defaultBackendUsergroup' => '1',
+        'defaultBackendAdminGroups' => 'typo3-admins',
+    ],
+    'mock-groups-required-off' => [
+        'resolverClassName' => AuthentikResourceResolver::class,
         'createBackendUser' => true,
         'requireBackendUsergroup' => true,
     ],
@@ -74,7 +89,8 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['oauth2_client
         'defaultBackendAdminGroups' => 'all',
     ],
     'mock-admin-group' => [
-        'resolverClassName' => GroupsClaimResourceResolver::class,
+        'resolverClassName' => AuthentikResourceResolver::class,
+        'enableGroupsClaim' => true,
         'createBackendUser' => true,
         'defaultBackendAdminGroups' => 'typo3-admins',
     ],
