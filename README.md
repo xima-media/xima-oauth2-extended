@@ -101,7 +101,9 @@ If no TYPO3 user is linked to the OAuth2 identity yet, the extension links it to
 * any user while the IdP marks the email as unverified (`email_verified` claim present and not `true`),
 * any user if more than one user matches.
 
-Disable `linkExistingUsers` to link identities only to users created by this extension or linked by the user themselves. Disabled users stay disabled: an identity linked to a disabled user cannot log in. Version 4.0 will remove linking at login in favour of an admin command.
+Disable `linkExistingUsers` to link identities only to users created by this extension or linked by the user themselves. Disabled users stay disabled: an identity linked to a disabled user cannot log in.
+
+If the IdP sends no `email_verified` claim at all (e.g. Microsoft Entra ID), the email is trusted. Disable `linkExistingUsers` where users can set their own email at the IdP. Version 4.0 keeps linking at login, but links such identities only if the provider is explicitly trusted (`trustEmailForLinking`, off by default).
 
 ```php
 $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['linkExistingUsers'] = false;
