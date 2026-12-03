@@ -132,6 +132,52 @@
 						"name": "New non-admin group",
 						"groups": ["typo3-editors"]
 					}
+				},
+				{
+					"requestParam": "subject",
+					"match": "be-noclaim",
+					"claims": {
+						"sub": "be-noclaim",
+						"email": "editor-noclaim@example.org",
+						"name": "Editor no claim"
+					}
+				},
+				{
+					"requestParam": "subject",
+					"match": "be-self",
+					"claims": {
+						"sub": "be-self",
+						"email": "editor-self@example.org",
+						"name": "Editor self"
+					}
+				},
+				{
+					"requestParam": "subject",
+					"match": "be-admin-self",
+					"claims": {
+						"sub": "be-admin-self",
+						"email": "admin-self@example.org",
+						"email_verified": true,
+						"name": "Admin self"
+					}
+				},
+				{
+					"requestParam": "subject",
+					"match": "fe-noclaim",
+					"claims": {
+						"sub": "fe-noclaim",
+						"email": "fe-noclaim@example.org",
+						"name": "FE no claim"
+					}
+				},
+				{
+					"requestParam": "subject",
+					"match": "fe-self",
+					"claims": {
+						"sub": "fe-self",
+						"email": "fe-self@example.org",
+						"name": "FE self"
+					}
 				}
 			]
 		}

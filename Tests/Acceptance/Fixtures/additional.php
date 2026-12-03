@@ -33,7 +33,9 @@ $mockProvider = static fn (string $label, string $scope): array => [
 
 $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['oauth2_client']['providers'] = [
     'mock-link' => $mockProvider('Mock link', Oauth2ProviderManager::SCOPE_BACKEND),
+    'mock-trusted' => $mockProvider('Mock trusted', Oauth2ProviderManager::SCOPE_BACKEND),
     'mock-fe' => $mockProvider('Mock FE', Oauth2ProviderManager::SCOPE_FRONTEND),
+    'mock-fe-trusted' => $mockProvider('Mock FE trusted', Oauth2ProviderManager::SCOPE_FRONTEND),
     'mock-create' => $mockProvider('Mock create', Oauth2ProviderManager::SCOPE_BACKEND),
     'mock-groups' => $mockProvider('Mock groups', Oauth2ProviderManager::SCOPE_BACKEND),
     'mock-admin-all' => $mockProvider('Mock admin all', Oauth2ProviderManager::SCOPE_BACKEND),
@@ -44,8 +46,16 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['oauth2_client
     'mock-link' => [
         'resolverClassName' => GenericResourceResolver::class,
     ],
+    'mock-trusted' => [
+        'resolverClassName' => GenericResourceResolver::class,
+        'trustEmailForLinking' => true,
+    ],
     'mock-fe' => [
         'resolverClassName' => GenericResourceResolver::class,
+    ],
+    'mock-fe-trusted' => [
+        'resolverClassName' => GenericResourceResolver::class,
+        'trustEmailForLinking' => true,
     ],
     'mock-create' => [
         'resolverClassName' => GenericResourceResolver::class,

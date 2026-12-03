@@ -9,6 +9,7 @@ use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExis
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Waldhacker\Oauth2Client\Events\BackendUserLookupEvent;
+use Waldhacker\Oauth2Client\Identity\IdentityService;
 use Xima\XimaOauth2Extended\Exception\IdentityResolverException;
 use Xima\XimaOauth2Extended\ResourceResolver\ResolverOptions;
 use Xima\XimaOauth2Extended\ResourceResolver\ResourceResolverInterface;
@@ -18,7 +19,8 @@ class BackendUserLookup
 {
     public function __construct(
         private readonly LoggerInterface $logger,
-        private readonly ExtensionConfiguration $extensionConfiguration
+        private readonly ExtensionConfiguration $extensionConfiguration,
+        private readonly IdentityService $identityService
     ) {
     }
 
@@ -53,6 +55,7 @@ class BackendUserLookup
             $resolver,
             $providerId,
             $this->logger,
+            $this->identityService,
             (bool)($extensionConfiguration['linkExistingUsers'] ?? true)
         );
         $typo3User = $event->getTypo3User();

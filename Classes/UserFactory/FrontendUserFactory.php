@@ -5,13 +5,14 @@ namespace Xima\XimaOauth2Extended\UserFactory;
 use Doctrine\DBAL\Driver\Exception;
 use JetBrains\PhpStorm\ArrayShape;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\Crypto\PasswordHashing\InvalidPasswordHashException;
 use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\DataHandling\Model\RecordStateFactory;
 use TYPO3\CMS\Core\DataHandling\SlugHelper;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Waldhacker\Oauth2Client\Identity\IdentityService;
+use Waldhacker\Oauth2Client\Identity\UserScope;
 use Xima\XimaOauth2Extended\Exception\UserLinkingDeniedException;
 use Xima\XimaOauth2Extended\ResourceResolver\ResourceResolverInterface;
 
@@ -21,10 +22,11 @@ class FrontendUserFactory extends AbstractUserFactory
         ResourceResolverInterface $resolver,
         string $providerId,
         protected array $extendedProviderConfiguration,
-        LoggerInterface $logger = new NullLogger(),
+        LoggerInterface $logger,
+        IdentityService $identityService,
         bool $linkExistingUsers = true
     ) {
-        parent::__construct($resolver, $providerId, $logger, $linkExistingUsers);
+        parent::__construct($resolver, $providerId, $logger, $identityService, $linkExistingUsers);
     }
 
     public function registerRemoteUser(int $targetPid): ?array
@@ -33,7 +35,7 @@ class FrontendUserFactory extends AbstractUserFactory
 
         // find or optionally create
         try {
-            $userRecord = $this->findExistingUser('fe_users', 'tx_oauth2_feuser_provider_configuration', $targetPid);
+            $userRecord = $this->findExistingUser(UserScope::Frontend, 'fe_users', $targetPid);
         } catch (UserLinkingDeniedException $e) {
             $this->logDeniedLogin($e);
             return null;
@@ -62,14 +64,7 @@ class FrontendUserFactory extends AbstractUserFactory
         // update user slug
         $this->updateFrontendUserSlug($userRecord);
 
-        try {
-            if ($this->persistIdentityForUser($userRecord)) {
-                return $userRecord;
-            }
-        } catch (Exception $e) {
-        }
-
-        return null;
+        return $this->linkIdentity(UserScope::Frontend, (int)$userRecord['uid']) ? $userRecord : null;
     }
 
     protected function updateFrontendUserSlug(&$userRecord): void
@@ -106,14 +101,6 @@ class FrontendUserFactory extends AbstractUserFactory
             )
             ->set('slug', $slug)
             ->executeStatement();
-    }
-
-    /**
-     * @throws Exception
-     */
-    public function persistIdentityForUser($userRecord): bool
-    {
-        return $this->persistIdentity('fe_users', 'tx_oauth2_feuser_provider_configuration', (int)$userRecord['uid']);
     }
 
     /**
