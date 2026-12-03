@@ -27,8 +27,9 @@ export async function linkProviderInUserSettings(page: Page, providerId: string,
     const popupPromise = page.waitForEvent('popup');
     await page.locator(`#${providerId}-provider button[data-oauth2-provider]`).click();
     const popup = await popupPromise;
+    const popupClosed = popup.waitForEvent('close');
     await mockLogin(popup, persona);
-    await popup.waitForEvent('close');
+    await popupClosed;
 
     await expect(page.locator(`#${providerId}-provider .badge-success`)).toBeVisible();
 }
