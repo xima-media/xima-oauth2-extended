@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2.0 (unreleased)
+
+### Features
+
+* TYPO3 14.3 support. Requires `co-stack/typo3-oauth2-client` `^4.0 || ^5.0`; oauth2_client 5.0 is needed for TYPO3 14.3.
+
+### Upgrade notes
+
+* oauth2_client 3.x is no longer supported; projects on it stay on 3.1.2.
+
 ## 3.1.2
 
 ### Security
