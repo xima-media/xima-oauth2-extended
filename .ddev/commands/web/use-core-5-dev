@@ -7,4 +7,4 @@ set -e
 
 cd /var/www/html
 composer config repositories.oauth2-client-5-dev git https://github.com/xima-media/typo3-oauth2-client.git
-composer require --no-update 'co-stack/typo3-oauth2-client:dev-feature/5.1-identity-service as 5.0.0'
+composer require --no-update 'co-stack/typo3-oauth2-client:dev-feature/v14 as 5.0.0'
