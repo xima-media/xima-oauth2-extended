@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -e
 
-## Description: TEMPORARY (#64): require oauth2_client 5.0 from GitHub until 5.0.0 is on Packagist. Changes composer.json; do not commit that.
+## Description: TEMPORARY (#64): require oauth2_client 5.0 with the identity service from GitHub until 5.0.0 is on Packagist. Changes composer.json; do not commit that.
 ## Usage: use-core-5-dev
 ## Example: ddev use-core-5-dev && ddev composer update --with=typo3/cms-core:^14.3
 
 cd /var/www/html
 composer config repositories.oauth2-client-5-dev git https://github.com/xima-media/typo3-oauth2-client.git
-composer require --no-update 'co-stack/typo3-oauth2-client:dev-feature/v14 as 5.0.0'
+composer require --no-update 'co-stack/typo3-oauth2-client:dev-feature/5.1-identity-service as 5.0.0'
