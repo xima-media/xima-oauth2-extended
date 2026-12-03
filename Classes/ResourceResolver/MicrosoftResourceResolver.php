@@ -44,7 +44,8 @@ class MicrosoftResourceResolver extends GenericResourceResolver implements Profi
                 ]
             );
             return $imageResponse->getBody()->getContents();
-        } catch (\Exception) {
+        } catch (\Exception $e) {
+            $this->logWarning(sprintf('profile image request failed (%s, code %d)', $e::class, $e->getCode()));
         }
         return null;
     }
@@ -87,7 +88,8 @@ class MicrosoftResourceResolver extends GenericResourceResolver implements Profi
             return array_map(static function ($group) {
                 return $group->id;
             }, $groupSettings?->value ?? []);
-        } catch (\Exception) {
+        } catch (\Exception $e) {
+            $this->logWarning(sprintf('group membership request failed (%s, code %d)', $e::class, $e->getCode()));
         }
         return null;
     }
