@@ -64,6 +64,7 @@ final class AuthentikResourceResolverTest extends TestCase
         yield 'string' => ['typo3-admins'];
         yield 'map' => [['admin' => 'typo3-admins']];
         yield 'list with a number' => [['typo3-editors', 1]];
+        yield 'list with an empty name' => [['typo3-editors', '']];
         yield 'list with a nested list' => [[['typo3-admins']]];
         yield 'null' => [null];
     }

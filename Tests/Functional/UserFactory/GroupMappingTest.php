@@ -55,6 +55,7 @@ final class GroupMappingTest extends FunctionalTestCase
         yield 'mapped admin group' => [['typo3-admins'], '1,3', 1];
         yield 'unmapped group' => [['unmapped'], '1', 0];
         yield 'no groups' => [[], '1', 0];
+        yield 'empty group name' => [[''], '1,2', 0];
     }
 
     /**

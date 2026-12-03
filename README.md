@@ -152,7 +152,7 @@ This needs a working TYPO3 password. Users without one go through the normal pas
 1. In authentik, make the provider emit the group names in the `groups` claim. authentik's default `profile` scope mapping already does; a custom scope mapping can emit something else (then set `groupsClaim`).
 2. In TYPO3, set the field "OAuth2 ID" (`oauth2_id`) of each backend group to the exact group name authentik emits.
 
-At every backend login, the user's groups with an `oauth2_id` are replaced by the mapped remote groups; groups without `oauth2_id` stay. `createBackendUsergroups` creates missing groups, `requireBackendUsergroup` refuses users without a mapped group, and `defaultBackendAdminGroups` grants admin rights to members of the listed groups. A claim that is not a list of strings maps no groups and writes a warning log entry.
+At every backend login, the user's groups with an `oauth2_id` are replaced by the mapped remote groups; groups without `oauth2_id` stay. `createBackendUsergroups` creates missing groups, `requireBackendUsergroup` refuses to create users without a mapped group (it does not stop users that already exist or are linked), and `defaultBackendAdminGroups` grants admin rights to members of the listed groups. A claim that is not a list of non-empty strings maps no groups and writes a warning log entry.
 
 ## Sudo mode
 

@@ -68,7 +68,8 @@ class AuthentikResourceResolver extends GenericResourceResolver implements Profi
         }
 
         $groups = $claims[$this->options->groupsClaim];
-        if (!is_array($groups) || !array_is_list($groups) || array_filter($groups, static fn (mixed $group): bool => !is_string($group)) !== []) {
+        // An empty name would match every group without oauth2_id
+        if (!is_array($groups) || !array_is_list($groups) || array_filter($groups, static fn (mixed $group): bool => !is_string($group) || $group === '') !== []) {
             $this->logWarning(sprintf('the "%s" claim is not a list of group names, so no groups are mapped', $this->options->groupsClaim));
             return null;
         }
