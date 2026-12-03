@@ -27,6 +27,9 @@ jobs:
           - { typo3-version: "13.4", php-version: "8.2" }
           - { typo3-version: "13.4", php-version: "8.3" }
           - { typo3-version: "13.4", php-version: "8.4" }
+          - { typo3-version: "14.3", php-version: "8.2" }
+          - { typo3-version: "14.3", php-version: "8.4" }
+          - { typo3-version: "14.3", php-version: "8.5" }
 
     steps:
       - uses: actions/checkout@v7
@@ -40,6 +43,11 @@ jobs:
         run: |
           ddev config --php-version=${{ matrix.php-version }}
           ddev start
+
+      # TEMPORARY until oauth2_client 5.0.0 is on Packagist; remove before releasing 3.2.0 (#64)
+      - name: Use oauth2_client 5.0 from GitHub
+        if: matrix.typo3-version == '14.3'
+        run: ddev use-core-5-dev
 
       # A changed core version can leave stale class-alias-loader files behind; a second run repairs them
       - name: Install Composer dependencies
@@ -58,6 +66,7 @@ jobs:
       matrix:
         include:
           - { typo3-version: "13.4", php-version: "8.4" }
+          - { typo3-version: "14.3", php-version: "8.4" }
 
     steps:
       - uses: actions/checkout@v7
@@ -71,6 +80,11 @@ jobs:
         run: |
           ddev config --php-version=${{ matrix.php-version }}
           ddev start
+
+      # TEMPORARY until oauth2_client 5.0.0 is on Packagist; remove before releasing 3.2.0 (#64)
+      - name: Use oauth2_client 5.0 from GitHub
+        if: matrix.typo3-version == '14.3'
+        run: ddev use-core-5-dev
 
       - name: Install Composer dependencies
         run: |
