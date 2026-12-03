@@ -1,5 +1,8 @@
-# cat=basic; type=boolean; label=Link existing users at login: Link an unknown OAuth2 identity to the existing user with the same username or email. Never links administrators, disabled users, frontend users outside the storage folder or unverified email addresses.
+# cat=basic; type=boolean; label=Link existing users at login: Link an unknown OAuth2 identity to the existing user with the same username or email. Never links administrators, disabled users, frontend users outside the storage folder or unverified email addresses. Without an email_verified claim, links only for providers with trustEmailForLinking.
 linkExistingUsers = 1
+
+# cat=basic; type=boolean; label=Administrators skip sudo mode: OAuth2-linked administrators are never asked for their password to confirm an action (they usually don't know it). Linked users always skip it for changing their own password.
+skipSudoModeForAdmins = 1
 
 oauth2_client_providers {
 }

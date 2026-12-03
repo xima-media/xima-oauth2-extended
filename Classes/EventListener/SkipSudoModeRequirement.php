@@ -31,13 +31,14 @@ class SkipSudoModeRequirement
 
         // Users can always bypass sudo mode if changing their own password
         $subjects = $event->getClaim()->subjects;
-        if (isset($subjects[0]) && str_starts_with($subjects[0]->getSubject(), 'be_users.password.')) {
+        if (isset($subjects[0]) && $subjects[0]->getSubject() === 'be_users.password.' . $this->getCurrentUser()->getUserId()) {
             $event->setVerificationRequired(false);
             return;
         }
 
-        // Admins can bypass any sudo mode
-        if ($this->currentUserIsAdmin()) {
+        // Admins can bypass any sudo mode, unless the extension setting turns it off
+        $configuration = $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended'] ?? [];
+        if ((bool)($configuration['skipSudoModeForAdmins'] ?? true) && $this->currentUserIsAdmin()) {
             $event->setVerificationRequired(false);
         }
     }
