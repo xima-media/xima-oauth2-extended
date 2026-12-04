@@ -11,6 +11,7 @@ use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use Waldhacker\Oauth2Client\Events\FrontendUserLookupEvent;
+use Waldhacker\Oauth2Client\Identity\IdentityService;
 use Xima\XimaOauth2Extended\Exception\IdentityResolverException;
 use Xima\XimaOauth2Extended\Exception\OAuth2ConfigurationException;
 use Xima\XimaOauth2Extended\ResourceResolver\ResolverOptions;
@@ -21,7 +22,8 @@ class FrontendUserLookup
 {
     public function __construct(
         private readonly LoggerInterface $logger,
-        private readonly ExtensionConfiguration $extensionConfiguration
+        private readonly ExtensionConfiguration $extensionConfiguration,
+        private readonly IdentityService $identityService
     ) {
     }
 
@@ -62,6 +64,7 @@ class FrontendUserLookup
             $providerId,
             $extendedProviderConfiguration,
             $this->logger,
+            $this->identityService,
             (bool)($extensionConfiguration['linkExistingUsers'] ?? true)
         );
         $storagePid = $this->getUserStoragePid($event);

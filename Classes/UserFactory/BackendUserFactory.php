@@ -9,6 +9,7 @@ use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Waldhacker\Oauth2Client\Identity\UserScope;
 use Xima\XimaOauth2Extended\Exception\UserLinkingDeniedException;
 use Xima\XimaOauth2Extended\ResourceResolver\ProfileImageResolverInterface;
 use Xima\XimaOauth2Extended\ResourceResolver\UserGroupResolverInterface;
@@ -165,7 +166,7 @@ class BackendUserFactory extends AbstractUserFactory
     public function registerRemoteUser(): ?array
     {
         try {
-            $userRecord = $this->findExistingUser('be_users', 'tx_oauth2_beuser_provider_configuration');
+            $userRecord = $this->findExistingUser(UserScope::Backend, 'be_users');
         } catch (UserLinkingDeniedException $e) {
             $this->logDeniedLogin($e);
             return null;
@@ -212,14 +213,7 @@ class BackendUserFactory extends AbstractUserFactory
         // save updated user
         $this->saveUpdatedTypo3User($userRecord);
 
-        try {
-            if ($this->persistIdentityForUser($userRecord)) {
-                return $userRecord;
-            }
-        } catch (Exception) {
-        }
-
-        return null;
+        return $this->linkIdentity(UserScope::Backend, (int)$userRecord['uid']) ? $userRecord : null;
     }
 
     /**
@@ -228,7 +222,7 @@ class BackendUserFactory extends AbstractUserFactory
     protected function assertUserMayBeLinked(array $user): void
     {
         if ($user['admin'] ?? false) {
-            throw new UserLinkingDeniedException('the matching user is an administrator', 1795366006);
+            throw new UserLinkingDeniedException('the matching user is an administrator; administrators can link the account in "Manage providers" after a password login', 1795366006);
         }
         parent::assertUserMayBeLinked($user);
     }
@@ -306,13 +300,5 @@ class BackendUserFactory extends AbstractUserFactory
             )
             ->executeQuery()
             ->fetchAssociative();
-    }
-
-    /**
-     * @throws Exception
-     */
-    public function persistIdentityForUser(array $userRecord): bool
-    {
-        return $this->persistIdentity('be_users', 'tx_oauth2_beuser_provider_configuration', (int)$userRecord['uid']);
     }
 }

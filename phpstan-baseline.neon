@@ -133,12 +133,6 @@ parameters:
 			path: Classes/UserFactory/BackendUserFactory.php
 
 		-
-			message: '#^Method Xima\\XimaOauth2Extended\\UserFactory\\BackendUserFactory\:\:persistIdentityForUser\(\) has parameter \$userRecord with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: Classes/UserFactory/BackendUserFactory.php
-
-		-
 			message: '#^Method Xima\\XimaOauth2Extended\\UserFactory\\BackendUserFactory\:\:registerRemoteUser\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -213,12 +207,6 @@ parameters:
 		-
 			message: '#^Method Xima\\XimaOauth2Extended\\UserFactory\\FrontendUserFactory\:\:persistAndRetrieveUser\(\) should return array\|null but returns array\<string, mixed\>\|false\.$#'
 			identifier: return.type
-			count: 1
-			path: Classes/UserFactory/FrontendUserFactory.php
-
-		-
-			message: '#^Method Xima\\XimaOauth2Extended\\UserFactory\\FrontendUserFactory\:\:persistIdentityForUser\(\) has parameter \$userRecord with no type specified\.$#'
-			identifier: missingType.parameter
 			count: 1
 			path: Classes/UserFactory/FrontendUserFactory.php
 

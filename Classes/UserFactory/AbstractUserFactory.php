@@ -8,14 +8,17 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use Waldhacker\Oauth2Client\Database\Query\Restriction\Oauth2BeUserProviderConfigurationRestriction;
-use Waldhacker\Oauth2Client\Database\Query\Restriction\Oauth2FeUserProviderConfigurationRestriction;
+use Waldhacker\Oauth2Client\Identity\IdentityAlreadyLinkedException;
+use Waldhacker\Oauth2Client\Identity\IdentityService;
+use Waldhacker\Oauth2Client\Identity\UserScope;
 use Xima\XimaOauth2Extended\Exception\UserLinkingDeniedException;
 use Xima\XimaOauth2Extended\ResourceResolver\ResourceResolverInterface;
 use Xima\XimaOauth2Extended\ResourceResolver\UserGroupResolverInterface;
 
 abstract class AbstractUserFactory
 {
+    private const SELF_LINKING_HINT = '; the user can link the account in "Manage providers" after a password login';
+
     /** @var string[]|null */
     protected ?array $remoteGroupIds = null;
 
@@ -23,6 +26,7 @@ abstract class AbstractUserFactory
         protected ResourceResolverInterface $resolver,
         protected string $providerId,
         protected LoggerInterface $logger,
+        protected IdentityService $identityService,
         protected bool $linkExistingUsers = true
     ) {
     }
@@ -45,15 +49,15 @@ abstract class AbstractUserFactory
      * @return array<string, mixed>|null
      * @throws UserLinkingDeniedException
      */
-    protected function findExistingUser(string $userTable, string $identityTable, ?int $storagePid = null): ?array
+    protected function findExistingUser(UserScope $scope, string $userTable, ?int $storagePid = null): ?array
     {
-        // The core lookup found no user, so a linked user here is disabled or linked more than once
-        $linkedUsers = $this->findUsersLinkedToIdentity($userTable, $identityTable, $storagePid);
-        if ($linkedUsers !== []) {
-            if (count($linkedUsers) > 1 || !self::isEnabled($linkedUsers[0])) {
+        $identifier = $this->getRemoteIdentifier();
+        if ($this->identityService->isLinked($scope, $this->providerId, $identifier, $storagePid)) {
+            $linkedUser = $this->identityService->findUser($scope, $this->providerId, $identifier, $storagePid);
+            if ($linkedUser === null) {
                 throw new UserLinkingDeniedException('the identity is linked to a disabled user or to more than one user', 1795366001);
             }
-            return $linkedUsers[0];
+            return $linkedUser;
         }
 
         $matchingUsers = $this->findUsersByUsernameOrEmail($userTable, $storagePid);
@@ -75,14 +79,18 @@ abstract class AbstractUserFactory
     protected function assertUserMayBeLinked(array $user): void
     {
         if (!$this->linkExistingUsers) {
-            throw new UserLinkingDeniedException('linking existing users is disabled', 1795366003);
+            throw new UserLinkingDeniedException('linking existing users is disabled' . self::SELF_LINKING_HINT, 1795366003);
         }
         if (!self::isEnabled($user)) {
             throw new UserLinkingDeniedException('the matching user is disabled', 1795366004);
         }
         $claims = $this->resolver->getRemoteUser()->toArray();
-        if (array_key_exists('email_verified', $claims) && !filter_var($claims['email_verified'], FILTER_VALIDATE_BOOLEAN)) {
-            throw new UserLinkingDeniedException('the email address is not verified', 1795366005);
+        if (!array_key_exists('email_verified', $claims)) {
+            if (!$this->resolver->getOptions()->trustEmailForLinking) {
+                throw new UserLinkingDeniedException('the IdP sends no email_verified claim and trustEmailForLinking is off for this provider' . self::SELF_LINKING_HINT, 1795366007);
+            }
+        } elseif (!filter_var($claims['email_verified'], FILTER_VALIDATE_BOOLEAN)) {
+            throw new UserLinkingDeniedException('the email address is not verified' . self::SELF_LINKING_HINT, 1795366005);
         }
     }
 
@@ -98,27 +106,6 @@ abstract class AbstractUserFactory
         return !($user['disable'] ?? false)
             && $starttime <= $now
             && ($endtime === 0 || $endtime > $now);
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    protected function findUsersLinkedToIdentity(string $userTable, string $identityTable, ?int $storagePid): array
-    {
-        $qb = $this->getQueryBuilder($userTable);
-        $qb->select('u.*')
-            ->distinct()
-            ->from($identityTable, 'i')
-            ->join('i', $userTable, 'u', $qb->expr()->eq('i.parentid', $qb->quoteIdentifier('u.uid')))
-            ->where(
-                $qb->expr()->eq('i.provider', $qb->createNamedParameter($this->providerId)),
-                $qb->expr()->eq('i.identifier', $qb->createNamedParameter((string)$this->resolver->getRemoteUser()->getId()))
-            );
-        if ($storagePid !== null) {
-            $qb->andWhere($qb->expr()->eq('u.pid', $qb->createNamedParameter($storagePid, Connection::PARAM_INT)));
-        }
-
-        return $qb->executeQuery()->fetchAllAssociative();
     }
 
     /**
@@ -152,67 +139,42 @@ abstract class AbstractUserFactory
     }
 
     /**
-     * Links the remote identity to the user exactly once, removing duplicate links.
+     * Links the remote identity to the user through the identity service of oauth2_client.
+     * Returns false, with a warning log entry, if the identity cannot be linked.
      */
-    protected function persistIdentity(string $userTable, string $identityTable, int $userUid): bool
+    protected function linkIdentity(UserScope $scope, int $userUid): bool
     {
-        $identifier = (string)$this->resolver->getRemoteUser()->getId();
-        $qb = $this->getQueryBuilder($identityTable);
-        $identityUids = $qb->select('uid')
-            ->from($identityTable)
-            ->where(
-                $qb->expr()->eq('provider', $qb->createNamedParameter($this->providerId)),
-                $qb->expr()->eq('identifier', $qb->createNamedParameter($identifier)),
-                $qb->expr()->eq('parentid', $qb->createNamedParameter($userUid, Connection::PARAM_INT))
-            )
-            ->orderBy('uid')
-            ->executeQuery()
-            ->fetchFirstColumn();
-
-        if ($identityUids === []) {
-            $this->getQueryBuilder($identityTable)->insert($identityTable)
-                ->values([
-                    'identifier' => $identifier,
-                    'provider' => $this->providerId,
-                    'crdate' => time(),
-                    'tstamp' => time(),
-                    'parentid' => $userUid,
-                ])
-                ->executeStatement();
-        } elseif (count($identityUids) > 1) {
-            $qb = $this->getQueryBuilder($identityTable);
-            $qb->delete($identityTable)
-                ->where($qb->expr()->in(
-                    'uid',
-                    $qb->createNamedParameter(array_map('intval', array_slice($identityUids, 1)), Connection::PARAM_INT_ARRAY)
-                ))
-                ->executeStatement();
-        }
-
-        $qb = $this->getQueryBuilder($identityTable);
-        $identityCount = (int)$qb->count('uid')
-            ->from($identityTable)
-            ->where($qb->expr()->eq('parentid', $qb->createNamedParameter($userUid, Connection::PARAM_INT)))
-            ->executeQuery()
-            ->fetchOne();
-        if ($identityCount === 0) {
+        try {
+            $this->identityService->link($scope, $this->providerId, $this->getRemoteIdentifier(), $userUid);
+        } catch (IdentityAlreadyLinkedException) {
+            $this->logDeniedLogin(new UserLinkingDeniedException('the identity is already linked to another user', 1795366008));
+            return false;
+        } catch (\Exception $e) {
+            // Class and code only: driver messages may echo the query parameters
+            $this->logger->warning(sprintf(
+                'OAuth2 login of remote user "%s" from provider "%s" failed: the identity could not be linked to user %d (%s, code %d)',
+                $this->getRemoteIdentifier(),
+                $this->providerId,
+                $userUid,
+                $e::class,
+                $e->getCode()
+            ));
             return false;
         }
 
-        $qb = $this->getQueryBuilder($userTable);
-        $qb->update($userTable)
-            ->where($qb->expr()->eq('uid', $qb->createNamedParameter($userUid, Connection::PARAM_INT)))
-            ->set('tx_oauth2_client_configs', $identityCount)
-            ->executeStatement();
-
         return true;
+    }
+
+    protected function getRemoteIdentifier(): string
+    {
+        return (string)$this->resolver->getRemoteUser()->getId();
     }
 
     protected function logDeniedLogin(UserLinkingDeniedException $exception): void
     {
         $this->logger->warning(sprintf(
             'OAuth2 login of remote user "%s" from provider "%s" denied: %s',
-            $this->resolver->getRemoteUser()->getId(),
+            $this->getRemoteIdentifier(),
             $this->providerId,
             $exception->getMessage()
         ));
@@ -221,11 +183,8 @@ abstract class AbstractUserFactory
     protected function getQueryBuilder(string $tableName): QueryBuilder
     {
         $qb = GeneralUtility::makeInstance(ConnectionPool::class)->getQueryBuilderForTable($tableName);
-        // The identity restrictions of oauth2_client are enforced and survive removeAll()
         $qb->getRestrictions()
             ->removeAll()
-            ->removeByType(Oauth2BeUserProviderConfigurationRestriction::class)
-            ->removeByType(Oauth2FeUserProviderConfigurationRestriction::class)
             ->add(GeneralUtility::makeInstance(DeletedRestriction::class));
 
         return $qb;

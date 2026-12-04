@@ -62,6 +62,32 @@ final class SkipSudoModeRequirementTest extends FunctionalTestCase
         self::assertSame($expected, $event->isVerificationRequired());
     }
 
+    /**
+     * @return iterable<string, array{mixed, int, string, bool}>
+     */
+    public static function skipSudoModeForAdminsDataProvider(): iterable
+    {
+        yield 'setting missing: admin skips' => [null, 1, 'route', false];
+        yield 'setting on: admin skips' => ['1', 1, 'route', false];
+        yield 'setting off: admin needs sudo mode' => ['0', 1, 'route', true];
+        yield 'setting off: admin needs sudo mode for another user\'s password' => ['0', 1, 'other-password', true];
+        yield 'setting off: admin still skips for its own password' => ['0', 1, 'own-password', false];
+        yield 'setting off: editor still skips for its own password' => ['0', 3, 'own-password', false];
+        yield 'setting on: editor still needs sudo mode for a route' => ['1', 3, 'route', true];
+    }
+
+    #[Test]
+    #[DataProvider('skipSudoModeForAdminsDataProvider')]
+    public function skipSudoModeForAdminsSettingControlsTheAdminBypass(mixed $setting, int $userUid, string $subject, bool $expected): void
+    {
+        unset($GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['skipSudoModeForAdmins']);
+        if ($setting !== null) {
+            $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['skipSudoModeForAdmins'] = $setting;
+        }
+
+        $this->verificationRequirementDependsOnOAuthLinkAndAdminFlag($userUid, $subject, $expected);
+    }
+
     private function tableSubject(string $table, string $field, string $id): AccessSubjectInterface
     {
         return $this->get(AccessFactory::class)->buildTableAccessSubject($table, $field, $id, []);

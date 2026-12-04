@@ -1,0 +1,12 @@
+"be_groups"
+,"uid","pid","title","oauth2_id"
+,1,0,"Editors",""
+,2,0,"Mapped editors","typo3-editors"
+,3,0,"Mapped admins","typo3-admins"
+,4,0,"Local group of others",""
+"be_users"
+,"uid","pid","username","email","realName","admin","usergroup","tx_oauth2_client_configs"
+,1,0,"grouped","grouped@example.org","Grouped",0,"1,2",1
+"tx_oauth2_beuser_provider_configuration"
+,"uid","pid","parentid","provider","identifier"
+,1,0,1,"authentik","grouped"

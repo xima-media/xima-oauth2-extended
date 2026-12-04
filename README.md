@@ -68,7 +68,7 @@ variations in features.
 |---------------------------|:-------------:|:---------------:|:--------------:|
 | GenericResourceResolver   |       ✅       |       🚫        |       🚫       |
 | MicrosoftResourceResolver |       ✅       |   ✅ (BE only)   |  ✅ (BE only)   |
-| AuthentikResourceResolver |       ✅       |   ✅ (BE only)   |       🚫       |
+| AuthentikResourceResolver |       ✅       |   ✅ (BE only)   | ✅ (BE only, opt-in) |
 | GitlabResourceResolver    |       ✅       |       🚫        |       🚫       |
 
 ## Extended resource resolver options
@@ -90,6 +90,12 @@ The extension provides customizable options to tailor the resolver's behavior:
 | `imageStorageFrontendIdentifier` | Storage identifier for downloaded frontend user profile images                                        | `1:/user_upload/oauth`           |
 | `defaultBackendLanguage`         | Language identifier for created backend users                                                         | `default`                        |
 | `defaultBackendAdminGroups`      | Comma separated list of remote `oauth2_id`s that will become Admin during login. Special value `all`. | ` `                              |
+| `trustEmailForLinking`           | Link existing users at login even if the IdP sends no `email_verified` claim. PHP `true` only         | `false`                          |
+| `enableGroupsClaim`              | `AuthentikResourceResolver`: read the remote groups from the `groupsClaim` claim. PHP `true` only     | `false`                          |
+| `groupsClaim`                    | `AuthentikResourceResolver`: name of the claim with the list of group names                           | `groups`                         |
+
+> [!WARNING]
+> `defaultBackendAdminGroups = all` makes **every** backend user who logs in through this provider an administrator, including users created at their first login. Prefer a dedicated remote group.
 
 ## Linking existing users
 
@@ -99,15 +105,71 @@ If no TYPO3 user is linked to the OAuth2 identity yet, the extension links it to
 * disabled or expired users,
 * frontend users outside the site's `oauth2_storage_pid`,
 * any user while the IdP marks the email as unverified (`email_verified` claim present and not `true`),
+* any user if the IdP sends no `email_verified` claim, unless the provider sets `trustEmailForLinking`,
 * any user if more than one user matches.
 
-Disable `linkExistingUsers` to link identities only to users created by this extension or linked by the user themselves. Disabled users stay disabled: an identity linked to a disabled user cannot log in.
+A denied login writes a warning log entry with the provider and the reason. It never falls back to creating a new user. Identities that are already linked keep working, whatever these settings say. Disabled users stay disabled: an identity linked to a disabled user cannot log in.
 
-If the IdP sends no `email_verified` claim at all (e.g. Microsoft Entra ID), the email is trusted. Disable `linkExistingUsers` where users can set their own email at the IdP. Version 4.0 keeps linking at login, but links such identities only if the provider is explicitly trusted (`trustEmailForLinking`, off by default).
+Microsoft Entra ID sends no `email_verified` claim, and its `email` claim can be changed by users. Keep `trustEmailForLinking` off for Entra. Only trust a provider whose email claim is authoritative, e.g. an authentik instance you control that only allows verified addresses. An explicit `email_verified: false` always denies, even for a trusted provider.
 
 ```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['oauth2_client_providers']['authentik']['trustEmailForLinking'] = true;
+
+// Turn off linking at login for all providers
 $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['linkExistingUsers'] = false;
 ```
+
+### Linking an account yourself
+
+Users of untrusted providers and administrators link their account once themselves:
+
+1. Log in with the TYPO3 username and password.
+2. Backend: open the user settings and click "Manage providers". Frontend: open the page with the "Manage OAuth2 providers" plugin of oauth2_client.
+3. Add the provider and log in at the IdP.
+4. From now on, the OAuth2 login reaches the same account.
+
+This needs a working TYPO3 password. Users without one go through the normal password recovery first.
+
+## Groups from authentik
+
+`AuthentikResourceResolver` maps the groups of the `groups` claim to TYPO3 groups if the provider opts in. Without `enableGroupsClaim`, the claim is ignored, even if authentik sends it.
+
+```php
+'xima_oauth2_extended' => [
+    'oauth2_client_providers' => [
+        'authentik' => [
+            'resolverClassName' => \Xima\XimaOauth2Extended\ResourceResolver\AuthentikResourceResolver::class,
+            'enableGroupsClaim' => true,
+            'groupsClaim' => 'groups',
+            'createBackendUser' => true,
+            'requireBackendUsergroup' => true,
+            'defaultBackendAdminGroups' => 'typo3-admins',
+        ],
+    ],
+],
+```
+
+1. In authentik, make the provider emit the group names in the `groups` claim. authentik's default `profile` scope mapping already does; a custom scope mapping can emit something else (then set `groupsClaim`).
+2. In TYPO3, set the field "OAuth2 ID" (`oauth2_id`) of each backend group to the exact group name authentik emits.
+
+At every backend login, the user's groups with an `oauth2_id` are replaced by the mapped remote groups; groups without `oauth2_id` stay. `createBackendUsergroups` creates missing groups, `requireBackendUsergroup` refuses to create users without a mapped group (it does not stop users that already exist or are linked), and `defaultBackendAdminGroups` grants admin rights to members of the listed groups. A claim that is not a list of non-empty strings maps no groups and writes a warning log entry.
+
+## Sudo mode
+
+OAuth2-linked users don't know their random TYPO3 password, so they skip sudo mode when changing their own password. OAuth2-linked administrators skip sudo mode for every action. Turn the latter off with the extension setting `skipSudoModeForAdmins`:
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['skipSudoModeForAdmins'] = false;
+```
+
+## Upgrading to 4.0
+
+* Requires `co-stack/typo3-oauth2-client` `^5.0` and TYPO3 13.4 or 14.3. TYPO3 12.4 projects stay on 3.1.
+* Coming from oauth2_client 4.x: register the new redirect URIs at the provider before updating, see the FAQ "Register Return-URLs".
+* Run `extension:setup`; it adds the setting `skipSudoModeForAdmins` (default on, same behaviour as before).
+* oauth2_client now writes all identity rows. Custom code that called `persistIdentityForUser()` uses `\Waldhacker\Oauth2Client\Identity\IdentityService::link()` instead.
+* **Linking at login without `email_verified` stops.** Existing links keep working, and IdPs that send `email_verified: true` link as before. Users whose IdP sends no `email_verified` claim are no longer linked to an existing account at their first OAuth2 login. This affects every **Microsoft Entra ID** provider. Before deploying, list the users of such providers that are not linked yet. Either they link their account themselves after a password login (see above), or, for a provider whose email claim you trust, set `trustEmailForLinking = true`. There is no automatic migration.
+* Groups from the authentik `groups` claim are only mapped with `enableGroupsClaim = true`.
 
 ## FAQ
 
@@ -123,14 +185,6 @@ vendor/bin/typo3 oauth2:provider:check --base-url=https://domain.de
 ```
 
 Register them at the provider before updating to oauth2_client 5.0 (on 4.x, take them from the linked docs). Keep the old ones until the update is deployed.
-
-With oauth2_client 4.x the backend login return URL looks like this:
-
-```
-https://domain.de/typo3/login?loginProvider=1616569531&oauth2-provider=yourProviderId&login_status=login&commandLI=attempt
-```
-
-Replace `domain.de` and `yourProviderId` with your data!
 </details>
 
 <details>

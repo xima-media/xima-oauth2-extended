@@ -31,6 +31,12 @@ final class ResolverOptions
 
     public string $defaultBackendAdminGroups = '';
 
+    public bool $trustEmailForLinking = false;
+
+    public bool $enableGroupsClaim = false;
+
+    public string $groupsClaim = 'groups';
+
     /**
      * @param array<string, mixed> $extConf
      */
@@ -50,6 +56,13 @@ final class ResolverOptions
         $conf->imageStorageFrontendIdentifier = $extConf['imageStorageFrontendIdentifier'] ?? '1:/user_upload/oauth';
         $conf->defaultBackendLanguage = $extConf['defaultBackendLanguage'] ?? 'default';
         $conf->defaultBackendAdminGroups = $extConf['defaultBackendAdminGroups'] ?? '';
+        // Both widen what an IdP can decide, so only a real boolean true enables them
+        $conf->trustEmailForLinking = ($extConf['trustEmailForLinking'] ?? false) === true;
+        $conf->enableGroupsClaim = ($extConf['enableGroupsClaim'] ?? false) === true;
+        $groupsClaim = $extConf['groupsClaim'] ?? null;
+        if (is_string($groupsClaim) && $groupsClaim !== '') {
+            $conf->groupsClaim = $groupsClaim;
+        }
 
         return $conf;
     }

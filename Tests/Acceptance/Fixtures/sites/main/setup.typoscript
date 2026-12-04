@@ -1,0 +1,7 @@
+# Prints the uid of the logged-in frontend user above the page content
+page = PAGE
+page.10 = COA_INT
+page.10.10 = TEXT
+page.10.10.data = context:frontend.user:id
+page.10.10.wrap = <p id="fe-user-id">|</p>
+page.20 < styles.content.get

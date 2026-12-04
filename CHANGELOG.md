@@ -1,5 +1,29 @@
 # Changelog
 
+## 4.0.0 (unreleased)
+
+### Breaking changes
+
+* Requires `co-stack/typo3-oauth2-client` `^5.0` and TYPO3 `^13.4 || ^14.3`. TYPO3 12.4 projects stay on 3.1.
+* Identity rows are read and written only through the oauth2_client `IdentityService`. `BackendUserFactory::persistIdentityForUser()`, `FrontendUserFactory::persistIdentityForUser()` and `AbstractUserFactory::persistIdentity()` are removed; the factories take the `IdentityService` as constructor argument. Duplicate identity rows of one user are no longer merged (oauth2_client 5.0 logs such users in).
+* Linking an existing user at login without an `email_verified` claim requires the new provider setting `trustEmailForLinking` (default off). This affects Microsoft Entra ID: users that are not linked yet link their account themselves after a password login. Existing links keep working.
+
+### Features
+
+* Per-provider setting `trustEmailForLinking`.
+* `AuthentikResourceResolver` maps the groups of the `groups` claim (`groupsClaim`) to TYPO3 groups if the provider sets `enableGroupsClaim` (default off).
+* Extension setting `skipSudoModeForAdmins` (default on) controls whether OAuth2-linked administrators skip sudo mode.
+* Warning log entries for failed identity links and failed Microsoft Graph requests (photo, groups); denied links name the self-linking path.
+
+### Bugfixes
+
+* The sudo mode bypass for password changes only covers the user's own password, not those of other users.
+
+### Upgrade notes
+
+* See "Upgrading to 4.0" in the README. Before deploying, list the not yet linked users of providers without `email_verified` (Entra) and decide between self-linking and `trustEmailForLinking`.
+* Run `extension:setup` to add `skipSudoModeForAdmins` to the extension configuration.
+
 ## 3.2.0 (unreleased)
 
 ### Features

@@ -2,8 +2,14 @@
 base: 'http://%env(DDEV_HOSTNAME)%/'
 rootPageId: 1
 websiteTitle: 'OAuth2 Extended'
-enabled_oauth2_providers: mock-fe
+dependencies:
+  - typo3/fluid-styled-content
+  - typo3/felogin
+enabled_oauth2_providers: 'mock-fe,mock-fe-trusted'
 oauth2_storage_pid: 2
+settings:
+  felogin:
+    pid: '2'
 languages:
   -
     title: English
