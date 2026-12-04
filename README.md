@@ -177,7 +177,15 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['skipSudoModeF
 Register Return-URLs
 </summary>
 
-For the backend login the return url looks like this:
+The return URLs (redirect URIs) come from oauth2_client. Since oauth2_client 5.0 they have no query string and are the same for every provider, see [Redirect URIs](https://github.com/xima-media/typo3-oauth2-client/blob/feature/v14/Documentation/Configuration/Index.rst#redirect-uris). With oauth2_client 5.0 installed, list the URIs to register:
+
+```
+vendor/bin/typo3 oauth2:provider:check --base-url=https://domain.de
+```
+
+Register them at the provider before updating to oauth2_client 5.0 (on 4.x, take them from the linked docs). Keep the old ones until the update is deployed.
+
+With oauth2_client 4.x the backend login return URL looks like this:
 
 ```
 https://domain.de/typo3/login?loginProvider=1616569531&oauth2-provider=yourProviderId&login_status=login&commandLI=attempt
