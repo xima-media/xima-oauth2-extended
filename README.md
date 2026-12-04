@@ -165,6 +165,7 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['skipSudoModeF
 ## Upgrading to 4.0
 
 * Requires `co-stack/typo3-oauth2-client` `^5.0` and TYPO3 13.4 or 14.3. TYPO3 12.4 projects stay on 3.1.
+* Coming from oauth2_client 4.x: register the new redirect URIs at the provider before updating, see the FAQ "Register Return-URLs".
 * Run `extension:setup`; it adds the setting `skipSudoModeForAdmins` (default on, same behaviour as before).
 * oauth2_client now writes all identity rows. Custom code that called `persistIdentityForUser()` uses `\Waldhacker\Oauth2Client\Identity\IdentityService::link()` instead.
 * **Linking at login without `email_verified` stops.** Existing links keep working, and IdPs that send `email_verified: true` link as before. Users whose IdP sends no `email_verified` claim are no longer linked to an existing account at their first OAuth2 login. This affects every **Microsoft Entra ID** provider. Before deploying, list the users of such providers that are not linked yet. Either they link their account themselves after a password login (see above), or, for a provider whose email claim you trust, set `trustEmailForLinking = true`. There is no automatic migration.
@@ -184,14 +185,6 @@ vendor/bin/typo3 oauth2:provider:check --base-url=https://domain.de
 ```
 
 Register them at the provider before updating to oauth2_client 5.0 (on 4.x, take them from the linked docs). Keep the old ones until the update is deployed.
-
-With oauth2_client 4.x the backend login return URL looks like this:
-
-```
-https://domain.de/typo3/login?loginProvider=1616569531&oauth2-provider=yourProviderId&login_status=login&commandLI=attempt
-```
-
-Replace `domain.de` and `yourProviderId` with your data!
 </details>
 
 <details>
