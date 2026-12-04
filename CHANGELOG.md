@@ -9,6 +9,7 @@
 ### Upgrade notes
 
 * oauth2_client 3.x is no longer supported; projects on it stay on 3.1.2.
+* oauth2_client 5.0 changes the redirect URIs: register them at the provider before updating, see the README FAQ "Register Return-URLs".
 * With oauth2_client 5.0, duplicate identity rows of one user are no longer merged at login: oauth2_client counts them as one match and logs the user in itself.
 
 ## 3.1.2
