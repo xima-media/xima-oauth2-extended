@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.2.0 (unreleased)
+
+### Features
+
+* TYPO3 14.3 support. Requires `co-stack/typo3-oauth2-client` `^4.0 || ^5.0`; oauth2_client 5.0 is needed for TYPO3 14.3.
+* New per-provider option `linkExistingAdmins` (default off): links an unknown identity of this provider to an existing backend administrator with the same username or email, as before 3.1.2.
+
+### Upgrade notes
+
+* oauth2_client 3.x is no longer supported; projects on it stay on 3.1.2.
+* oauth2_client 5.0 changes the redirect URIs: register them at the provider before updating, see the README FAQ "Register Return-URLs".
+* With oauth2_client 5.0, duplicate identity rows of one user are no longer merged at login: oauth2_client counts them as one match and logs the user in itself.
+
 ## 3.1.2
 
 ### Security

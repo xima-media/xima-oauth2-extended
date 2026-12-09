@@ -6,6 +6,7 @@
     backupGlobals="true"
     cacheDirectory=".phpunit.cache"
     colors="true"
+    displayDetailsOnTestsThatTriggerDeprecations="true"
     failOnWarning="true"
     failOnRisky="true"
 >

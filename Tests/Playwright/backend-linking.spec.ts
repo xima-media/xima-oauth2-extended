@@ -63,12 +63,13 @@ test.describe('Backend linking of existing accounts', () => {
         expect(countBackendIdentities('mock-link', 'be-disabled')).toBe(1);
     });
 
-    test('A3: duplicate identity rows of one user are merged at login', async ({ page }) => {
+    test('A3: a user with duplicate identity rows logs in', async ({ page }) => {
         await startBackendOAuth2Login(page, 'mock-link');
         await mockLogin(page, 'be-duplicate');
 
         await expectBackendLoggedIn(page, 'BE duplicate');
         expect(loggedInBackendUserIds()).toEqual([15]);
-        expect(countBackendIdentities('mock-link', 'be-duplicate')).toBe(1);
+        // oauth2_client 4 lets the add-on merge the rows; 5 counts them as one match and logs in without the add-on.
+        expect(query("SELECT DISTINCT parentid FROM tx_oauth2_beuser_provider_configuration WHERE provider = 'mock-link' AND identifier = 'be-duplicate'")).toEqual(['15']);
     });
 });

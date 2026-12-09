@@ -90,12 +90,13 @@ The extension provides customizable options to tailor the resolver's behavior:
 | `imageStorageFrontendIdentifier` | Storage identifier for downloaded frontend user profile images                                        | `1:/user_upload/oauth`           |
 | `defaultBackendLanguage`         | Language identifier for created backend users                                                         | `default`                        |
 | `defaultBackendAdminGroups`      | Comma separated list of remote `oauth2_id`s that will become Admin during login. Special value `all`. | ` `                              |
+| `linkExistingAdmins`             | If set, link an unknown identity of this provider to an existing backend administrator with the same username or email. Only for IdPs that control their users' emails | `false`                          |
 
 ## Linking existing users
 
 If no TYPO3 user is linked to the OAuth2 identity yet, the extension links it to an existing user with the same username or email (extension setting `linkExistingUsers`, enabled by default). It never links:
 
-* administrators (backend),
+* administrators (backend), unless the provider sets `linkExistingAdmins`,
 * disabled or expired users,
 * frontend users outside the site's `oauth2_storage_pid`,
 * any user while the IdP marks the email as unverified (`email_verified` claim present and not `true`),
@@ -109,6 +110,12 @@ If the IdP sends no `email_verified` claim at all (e.g. Microsoft Entra ID), the
 $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['linkExistingUsers'] = false;
 ```
 
+To let administrators log in with a second provider whose email matches their account (e.g. an agency admin who also has an account at the customer's IdP), enable `linkExistingAdmins` for that provider only. Anyone who controls an email address at that IdP can then take over the administrator with the same email, so enable it only for IdPs whose emails users cannot set themselves. Linking an admin still requires `linkExistingUsers` and a verified (or absent) `email_verified` claim. Without the option, administrators link the provider themselves in "Manage providers" in their user settings.
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['oauth2_client_providers']['customer-idp']['linkExistingAdmins'] = true;
+```
+
 ## FAQ
 
 <details>
@@ -116,7 +123,15 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['linkExistingU
 Register Return-URLs
 </summary>
 
-For the backend login the return url looks like this:
+The return URLs (redirect URIs) come from oauth2_client. Since oauth2_client 5.0 they have no query string and are the same for every provider, see [Redirect URIs](https://github.com/xima-media/typo3-oauth2-client/blob/feature/v14/Documentation/Configuration/Index.rst#redirect-uris). With oauth2_client 5.0 installed, list the URIs to register:
+
+```
+vendor/bin/typo3 oauth2:provider:check --base-url=https://domain.de
+```
+
+Register them at the provider before updating to oauth2_client 5.0 (on 4.x, take them from the linked docs). Keep the old ones until the update is deployed.
+
+With oauth2_client 4.x the backend login return URL looks like this:
 
 ```
 https://domain.de/typo3/login?loginProvider=1616569531&oauth2-provider=yourProviderId&login_status=login&commandLI=attempt
