@@ -90,12 +90,13 @@ The extension provides customizable options to tailor the resolver's behavior:
 | `imageStorageFrontendIdentifier` | Storage identifier for downloaded frontend user profile images                                        | `1:/user_upload/oauth`           |
 | `defaultBackendLanguage`         | Language identifier for created backend users                                                         | `default`                        |
 | `defaultBackendAdminGroups`      | Comma separated list of remote `oauth2_id`s that will become Admin during login. Special value `all`. | ` `                              |
+| `linkExistingAdmins`             | If set, link an unknown identity of this provider to an existing backend administrator with the same username or email. Only for IdPs that control their users' emails | `false`                          |
 
 ## Linking existing users
 
 If no TYPO3 user is linked to the OAuth2 identity yet, the extension links it to an existing user with the same username or email (extension setting `linkExistingUsers`, enabled by default). It never links:
 
-* administrators (backend),
+* administrators (backend), unless the provider sets `linkExistingAdmins`,
 * disabled or expired users,
 * frontend users outside the site's `oauth2_storage_pid`,
 * any user while the IdP marks the email as unverified (`email_verified` claim present and not `true`),
@@ -107,6 +108,12 @@ If the IdP sends no `email_verified` claim at all (e.g. Microsoft Entra ID), the
 
 ```php
 $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['linkExistingUsers'] = false;
+```
+
+To let administrators log in with a second provider whose email matches their account (e.g. an agency admin who also has an account at the customer's IdP), enable `linkExistingAdmins` for that provider only. Anyone who controls an email address at that IdP can then take over the administrator with the same email, so enable it only for IdPs whose emails users cannot set themselves. Linking an admin still requires `linkExistingUsers` and a verified (or absent) `email_verified` claim. Without the option, administrators link the provider themselves in "Manage providers" in their user settings.
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['xima_oauth2_extended']['oauth2_client_providers']['customer-idp']['linkExistingAdmins'] = true;
 ```
 
 ## FAQ

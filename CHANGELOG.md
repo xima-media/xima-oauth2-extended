@@ -5,6 +5,7 @@
 ### Features
 
 * TYPO3 14.3 support. Requires `co-stack/typo3-oauth2-client` `^4.0 || ^5.0`; oauth2_client 5.0 is needed for TYPO3 14.3.
+* New per-provider option `linkExistingAdmins` (default off): links an unknown identity of this provider to an existing backend administrator with the same username or email, as before 3.1.2.
 
 ### Upgrade notes
 
