@@ -31,6 +31,8 @@ final class ResolverOptions
 
     public string $defaultBackendAdminGroups = '';
 
+    public bool $linkExistingAdmins = false;
+
     /**
      * @param array<string, mixed> $extConf
      */
@@ -50,6 +52,7 @@ final class ResolverOptions
         $conf->imageStorageFrontendIdentifier = $extConf['imageStorageFrontendIdentifier'] ?? '1:/user_upload/oauth';
         $conf->defaultBackendLanguage = $extConf['defaultBackendLanguage'] ?? 'default';
         $conf->defaultBackendAdminGroups = $extConf['defaultBackendAdminGroups'] ?? '';
+        $conf->linkExistingAdmins = (bool)($extConf['linkExistingAdmins'] ?? false);
 
         return $conf;
     }

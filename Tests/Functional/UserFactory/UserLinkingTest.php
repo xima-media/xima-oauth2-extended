@@ -74,6 +74,34 @@ final class UserLinkingTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function administratorsAreLinkedForProvidersWithLinkExistingAdmins(): void
+    {
+        $claims = ['sub' => 'admin', 'email' => 'admin@example.org', 'name' => 'Remote'];
+
+        self::assertSame(1, $this->backendFactory($claims, ['linkExistingAdmins' => true])->registerRemoteUser()['uid'] ?? null);
+        self::assertSame([1], $this->identityParents('tx_oauth2_beuser_provider_configuration', 'admin'));
+        self::assertSame(1, $this->fetchUser('be_users', 1)['admin']);
+    }
+
+    #[Test]
+    public function linkExistingAdminsStillRejectsUnverifiedEmail(): void
+    {
+        $claims = ['sub' => 'admin', 'email' => 'admin@example.org', 'email_verified' => false, 'name' => 'Remote'];
+
+        self::assertNull($this->backendFactory($claims, ['linkExistingAdmins' => true])->registerRemoteUser());
+        self::assertSame([], $this->identityParents('tx_oauth2_beuser_provider_configuration', 'admin'));
+    }
+
+    #[Test]
+    public function linkExistingAdminsDoesNotOverrideTheGlobalLinkingSwitch(): void
+    {
+        $claims = ['sub' => 'admin', 'email' => 'admin@example.org', 'name' => 'Remote'];
+
+        self::assertNull($this->backendFactory($claims, ['linkExistingAdmins' => true], false)->registerRemoteUser());
+        self::assertSame([], $this->identityParents('tx_oauth2_beuser_provider_configuration', 'admin'));
+    }
+
+    #[Test]
     public function disabledSettingPreventsLinking(): void
     {
         $claims = ['sub' => 'editor', 'email' => 'editor@example.org', 'email_verified' => true, 'name' => 'Remote'];

@@ -227,8 +227,8 @@ class BackendUserFactory extends AbstractUserFactory
      */
     protected function assertUserMayBeLinked(array $user): void
     {
-        if ($user['admin'] ?? false) {
-            throw new UserLinkingDeniedException('the matching user is an administrator', 1795366006);
+        if (($user['admin'] ?? false) && !$this->resolver->getOptions()->linkExistingAdmins) {
+            throw new UserLinkingDeniedException('the matching user is an administrator and linkExistingAdmins is off for this provider', 1795366006);
         }
         parent::assertUserMayBeLinked($user);
     }
